@@ -1,688 +1,480 @@
 ---
+
 name: 'hy-app'
-description: '基于@hy-app/ui组件库的uni-app开发辅助技能。当用户在uni-app项目中需要创建页面、组件、表单、布局、接口请求等开发任务时自动触发。负责环境检查、组件安装配置、代码规范生成。'
+description: '基于 @hy-app/ui 的 uni-app Vue3 + TypeScript 开发辅助技能。用于页面、组件、表单、列表、布局、弹窗、网络请求、Hook、主题、SCSS 和多端开发任务。优先复用项目现有架构，并通过 hy-app MCP 查询最新组件 API、示例和平台兼容性。'
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# hy-app 开发技能
+
+## 一、技能目标
+
+本 Skill 用于辅助开发：
+
+* uni-app 页面
+* Vue3 组件
+* TypeScript
+* 表单
+* 列表
+* 布局
+* 弹窗
+* Toast
+* 网络请求
+* Hook
+* SCSS
+* 主题
+* 微信小程序
+* H5
+* App
+
+核心原则：
+
+> 优先使用项目已有实现，其次使用 @hy-app/ui，最后才进行自定义实现。
+
 ---
 
-# hy-app 组件开发技能
+# 二、核心执行原则
 
-## 一、环境检查与初始化
+## 2.1 先检查，再修改
 
-在开始任何开发任务之前，**必须先执行以下检查步骤**：
+开始任务后先读取项目实际结构。
 
-### 1.1 检查 @hy-app/ui 组件库是否已安装
+根据任务按需检查：
 
-检查项目根目录 `package.json` 中是否存在 `@hy-app/ui`。
+* package.json
+* pages.config.ts
+* uni.scss
+* vite.config.ts
+* src/api
+* src/store
+* 公共根页面
+* 相关业务文件
 
-**如果没有安装，必须使用 `AskUserQuestion` 工具询问用户是否安装，给出以下选项：**
+不要无条件检查所有文件。
 
-- "确认安装" — 执行 `pnpm add @hy-app/ui`（或 `npm install @hy-app/ui`）
-- "跳过" — 不安装，但可能影响组件正常使用
+---
 
-> **禁止**：在未获得用户确认的情况下直接执行安装命令。
+## 2.2 最小修改原则
 
-### 1.2 检查样式引入
+只修改完成当前任务所需要的文件。
 
-在 `uni.scss` 或全局入口文件中，确认是否引入了 hy-app 的样式文件：
+禁止：
+
+* 无关重构
+* 无关升级依赖
+* 无关修改 ESLint
+* 无关修改 Prettier
+* 无关调整目录结构
+* 删除用户已有代码
+* 覆盖已有实现
+
+---
+
+# 三、环境检查
+
+只有当前任务涉及对应能力时才检查。
+
+## UI 页面 / 组件任务
+
+检查：
+
+* `@hy-app/ui`
+* hy-app SCSS
+* easycom
+* 公共根页面
+
+## API / 网络任务
+
+检查：
+
+* request.ts
+* HTTP 封装
+* Token 处理
+* API 类型
+
+## 普通 TypeScript
+
+如果不涉及 UI：
+
+> 不需要检查 hy-app UI 环境。
+
+---
+
+# 四、用户确认规则
+
+以下操作必须先获得用户确认：
+
+* 安装依赖
+* 创建文件
+* 修改 package.json
+* 修改 pages.config.ts
+* 修改 uni.scss
+* 修改 vite.config.ts
+* 创建公共根页面
+* 创建 request.ts
+* 修改全局配置
+* 修改已有业务逻辑
+
+如果宿主环境提供 `AskUserQuestion`：
+
+> 必须优先使用。
+
+禁止在没有用户确认的情况下执行上述修改。
+
+---
+
+# 五、依赖检查
+
+检查：
+
+```text
+package.json
+```
+
+确认：
+
+```text
+@hy-app/ui
+```
+
+如果没有安装：
+
+```text
+pnpm add @hy-app/ui
+```
+
+或根据项目实际包管理器使用 npm / yarn。
+
+必须先询问用户。
+
+不要直接安装。
+
+---
+
+# 六、组件查询
+
+生成 hy-app 组件代码之前：
+
+> 必须优先查询组件文档。
+
+MCP 查询顺序：
+
+```text
+search_components
+        ↓
+get_component_api
+        ↓
+get_component_examples
+        ↓
+check_platform_support
+        ↓
+validate_component_usage
+```
+
+---
+
+## 6.1 componentName 规则
+
+MCP 查询组件时：
+
+> 删除 `hy-` 前缀，并转换为 PascalCase。
+
+例如：
+
+```text
+hy-button        → Button
+hy-count-down    → CountDown
+hy-form-item     → FormItem
+hy-swipe-action  → SwipeAction
+hy-config-provider → ConfigProvider
+```
+
+禁止：
+
+```text
+componentName: hy-button
+```
+
+---
+
+# 七、禁止猜测 API
+
+禁止根据记忆猜测：
+
+* Props
+* Events
+* Slots
+* Methods
+* v-model
+* Hook 参数
+* 默认值
+* 类型
+* 枚举
+
+优先从：
+
+1. MCP
+2. node_modules 源码
+3. `.d.ts`
+4. 项目已有使用方式
+
+确认。
+
+如果无法确认：
+
+> 不得编造 API。
+
+---
+
+# 八、组件使用原则
+
+优先级：
+
+```text
+项目已有组件
+      ↓
+@hy-app/ui
+      ↓
+uni-app 官方组件
+      ↓
+自定义实现
+```
+
+如果 hy-app 已经存在对应组件：
+
+> 不要重新手写相同功能。
+
+组件详细列表：
+
+> 读取 `references/components.md`
+
+---
+
+# 九、Hook
+
+如果任务涉及：
+
+* Toast
+* Message
+* Share
+* Popover
+* Touch
+* Queue
+* Translate
+
+优先查询：
+
+```text
+references/hooks.md
+```
+
+如果 MCP 提供 Hook 文档：
+
+> 优先使用 MCP 最新 API。
+
+---
+
+# 十、HTTP
+
+如果任务涉及：
+
+* API
+* 登录
+* 请求
+* 上传
+* 分页
+* Token
+* 响应处理
+
+先检查项目是否已经存在 HTTP 封装。
+
+优先复用：
+
+```text
+src/api/request.ts
+src/utils/request.ts
+src/service/request.ts
+```
+
+不要重复创建 Http 实例。
+
+HTTP 规范：
+
+> 读取 `references/http.md`
+
+---
+
+# 十一、SCSS
+
+所有页面和组件样式：
 
 ```vue
 <style lang="scss">
-@use '@hy-app/ui/index.scss' as *;
 </style>
 ```
 
-如果没有引入，**询问用户是否添加**。
+默认使用：
 
-### 1.3 检查 easycom 配置
-
-在 `pages.config.ts` 中检查是否有 easycom 自动导入配置：
-
-```ts
-easycom: {
-    autoscan: true,
-    custom: {
-        '^hy-(.*)': '@hy-app/ui/components/hy-$1/hy-$1.vue'
-    }
-}
+```text
+rpx
 ```
 
-如果没有配置，**询问用户是否要添加**。
+优先使用 hy-app：
 
-### 1.4 检查公共根页面
+* SCSS 变量
+* Mixin
+* 公共 class
+* 主题变量
 
-检查项目中是否存在公共根页面组件（如 `the-root-page.vue`）。该组件应包含：
+详细规范：
 
-- `<hy-config-provider>` 主题配置
-- `<hy-toast>` 全局提示
-- `<slot />` 插槽用于包裹页面内容
+> 读取 `references/scss.md`
 
-**公共根页面标准模板**：
+---
+
+# 十二、代码生成
+
+页面默认使用：
 
 ```vue
-<template>
-    <hy-config-provider
-        :theme-color="color"
-        :theme="darkMode"
-        :custom-style="customStyle"
-        :custom-class="`${customClass} custom-class`"
-    >
-        <slot />
-        <hy-toast></hy-toast>
-    </hy-config-provider>
-</template>
-
 <script setup lang="ts">
-import { useThemeStore } from '@/store';
-import { storeToRefs } from 'pinia';
-import type { CSSProperties } from 'vue';
-
-interface IProps {
-    customStyle?: CSSProperties;
-    customClass?: string;
-}
-
-const themeStore = useThemeStore();
-const { color, darkMode } = storeToRefs(themeStore);
-const props = withDefaults(defineProps<IProps>(), {});
-</script>
 ```
 
-**如果用户项目中没有公共根页面**：
-
-1. 先询问用户是否要创建公共根页面，并让所有页面都使用 `<the-root-page>` 包裹
-2. 如果用户点击 **否**，则在当前页面直接写入 `<hy-toast>` 和 `<hy-config-provider>`
-
-### 1.5 检查 HTTP 拦截器
-
-检查 `src/api/request.ts`（或类似路径）是否存在 HTTP 请求拦截器。
-
-**如果没有找到拦截器文件，必须使用 `AskUserQuestion` 工具询问用户是否创建，给出以下选项：**
-
-- "创建拦截器" — 使用下方模板创建 `src/api/request.ts`
-- "跳过" — 不创建，后续按需手动添加
-
-> **禁止**：在未获得用户确认的情况下直接创建文件。
-
-**拦截器标准模板**（用户确认创建后使用）：
+组件 Props 优先使用：
 
 ```ts
-import { Http } from '@hy-app/ui';
-
-const http = new Http();
-
-// 基础配置
-http.config = {
-    baseURL: 'https://your-api-domain.com',
-    url: 'https://your-api-domain.com',
-    timeout: 10000,
-};
-
-// 请求拦截器
-http.interceptor.request(conf => {
-    const token = uni.getStorageSync('token');
-    if (token) {
-        conf.header = {
-            ...conf.header,
-            Authorization: `Bearer ${token}`,
-        };
-    }
-    return conf;
-});
-
-// 响应拦截器
-http.interceptor.response(
-    response => {
-        const res: any = response.data;
-        if (res && typeof res === 'object' && response.statusCode === 200) {
-            if (res.code === 200) {
-                return res.data;
-            } else {
-                const isLoginInterception = res.code === 401;
-                if (isLoginInterception) {
-                    uni.navigateTo({ url: '/pages/login/Index' });
-                }
-                uni.showToast({
-                    title: res.message || '请求错误',
-                    icon: 'none',
-                });
-                return Promise.reject(res.message);
-            }
-        }
-        return Promise.reject(response);
-    },
-    error => {
-        uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' });
-        return Promise.reject(error);
-    }
-);
-
-export default http;
+interface IProps {}
 ```
+
+并使用：
+
+```ts
+defineProps
+withDefaults
+```
+
+双向绑定优先：
+
+```ts
+defineModel
+```
+
+详细模板：
+
+> 读取 `references/templates.md`
 
 ---
 
-## 二、组件使用规范
+# 十三、多端
 
-### 2.1 组件查询规范
+uni-app 项目默认考虑：
 
-在生成代码前，**必须先通过 MCP 工具查询组件文档**。
+* MP-WEIXIN
+* H5
+* APP-PLUS
 
-> **重要**：调用 MCP 组件查询工具时，`componentName` 参数**必须去掉 `hy-` 前缀并转为 PascalCase 大驼峰命名**，否则搜索不到组件。例如：
->
-> - `hy-button` → 传 `Button`
-> - `hy-count-down` → 传 `CountDown`
-> - `hy-form-item` → 传 `FormItem`
+涉及以下内容必须检查平台：
 
-| MCP 工具                   | 用途             | 参数                                                                |
-| -------------------------- | ---------------- | ------------------------------------------------------------------- |
-| `search_components`        | 搜索组件         | `query`(关键词), `category`(分类)                                   |
-| `get_component_api`        | 获取组件API文档  | `componentName`(**去掉hy-前缀**), `section`(props/events/slots/all) |
-| `get_component_examples`   | 获取组件示例代码 | `componentName`(**去掉hy-前缀**), `feature`(功能关键词)             |
-| `get_hook_doc`             | 获取 Hook 文档   | `name`(如 useToast, useMessage)                                     |
-| `get_tool_doc`             | 获取工具函数文档 | `name`(如 http, throttle)                                           |
-| `get_guide`                | 获取指南文档     | `topic`(theme/locale/style/intro)                                   |
-| `validate_component_usage` | 验证组件用法     | `componentName`(**去掉hy-前缀**), `code`                            |
-| `check_platform_support`   | 检查平台兼容性   | `componentName`(**去掉hy-前缀**), `platform`                        |
+* 文件上传
+* 分享
+* 路由
+* Storage
+* DOM
+* window
+* document
+* Canvas
+* scroll-view
+* 静态资源
+* 分包
 
-### 2.2 强制组件规范
+详细规范：
 
-| 场景      | 必须使用的组件            | 说明                                    |
-| --------- | ------------------------- | --------------------------------------- |
-| 表单      | `hy-form`                 | 所有表单必须包裹在 `<hy-form>` 中       |
-| 弹性布局  | `hy-flex`                 | 使用 `<hy-flex>` 替代手写 flex 样式     |
-| 容器/卡片 | `hy-card`                 | 列表、内容块使用 `<hy-card>` 包裹       |
-| 提示消息  | `hy-toast` + `useToast`   | 通过 Hook 调用，模板中放置 `<hy-toast>` |
-| 确认弹窗  | `hy-modal` + `useMessage` | 通过 Hook 调用，模板中放置 `<hy-modal>` |
-| 分享功能  | `useShare`                | 小程序分享使用 Hook                     |
-
-### 2.3 组件列表
-
-#### 基础组件
-
-| 组件名       | 说明                             |
-| ------------ | -------------------------------- |
-| `hy-button`  | 按钮组件，支持多种类型/形状/尺寸 |
-| `hy-badge`   | 徽标数组件，用于消息数量提示     |
-| `hy-icon`    | 图标组件                         |
-| `hy-image`   | 图片组件，支持懒加载/模式/圆角   |
-| `hy-tag`     | 标签组件                         |
-| `hy-text`    | 文本组件                         |
-| `hy-price`   | 价格展示组件                     |
-| `hy-loading` | 加载组件                         |
-
-#### 表单组件
-
-| 组件名               | 说明                           |
-| -------------------- | ------------------------------ |
-| `hy-form`            | **表单容器**，所有表单必须使用 |
-| `hy-form-item`       | 表单项组件                     |
-| `hy-form-group`      | 表单分组组件                   |
-| `hy-input`           | 输入框组件                     |
-| `hy-textarea`        | 多行输入框                     |
-| `hy-checkbox`        | 复选框                         |
-| `hy-checkbox-group`  | 复选框组                       |
-| `hy-checkbox-item`   | 复选框项                       |
-| `hy-radio`           | 单选框                         |
-| `hy-switch`          | 开关组件                       |
-| `hy-picker`          | 选择器组件                     |
-| `hy-datetime-picker` | 日期时间选择器                 |
-| `hy-cascader`        | 级联选择器                     |
-| `hy-calendar`        | 日历组件                       |
-| `hy-code-input`      | 验证码输入框                   |
-| `hy-number-step`     | 数字步进器                     |
-| `hy-slider`          | 滑块组件                       |
-| `hy-upload`          | 上传组件                       |
-| `hy-rate`            | 评分组件                       |
-| `hy-search`          | 搜索组件                       |
-| `hy-address-picker`  | 地址选择器                     |
-
-#### 布局组件
-
-| 组件名         | 说明                                 |
-| -------------- | ------------------------------------ |
-| `hy-card`      | **卡片容器**，用于统一风格的列表条目 |
-| `hy-flex`      | **弹性布局**，替代手写 flex          |
-| `hy-grid`      | 宫格布局                             |
-| `hy-cell`      | 单元格组件                           |
-| `hy-cell-item` | 单元格项                             |
-| `hy-divider`   | 分割线                               |
-| `hy-line`      | 线条                                 |
-| `hy-waterfall` | 瀑布流布局                           |
-| `hy-sticky`    | 粘性定位                             |
-
-#### 反馈组件
-
-| 组件名            | 说明                                  |
-| ----------------- | ------------------------------------- |
-| `hy-toast`        | 轻提示，配合 `useToast` Hook 使用     |
-| `hy-modal`        | 模态弹窗，配合 `useMessage` Hook 使用 |
-| `hy-notify`       | 通知栏                                |
-| `hy-popup`        | 弹出层                                |
-| `hy-overlay`      | 遮罩层                                |
-| `hy-action-sheet` | 操作菜单                              |
-| `hy-dropdown`     | 下拉菜单                              |
-| `hy-tooltip`      | 文字提示                              |
-| `hy-empty`        | 空状态                                |
-| `hy-skeleton`     | 骨架屏                                |
-| `hy-loading`      | 加载中                                |
-
-#### 导航组件
-
-| 组件名           | 说明       |
-| ---------------- | ---------- |
-| `hy-navbar`      | 导航栏     |
-| `hy-tabbar`      | 底部导航栏 |
-| `hy-tabbar-item` | 底部导航项 |
-| `hy-tabs`        | 标签页     |
-| `hy-steps`       | 步骤条     |
-| `hy-index-bar`   | 索引栏     |
-| `hy-pagination`  | 分页       |
-| `hy-subsection`  | 分段器     |
-
-#### 其他组件
-
-| 组件名               | 说明                          |
-| -------------------- | ----------------------------- |
-| `hy-avatar`          | 头像组件                      |
-| `hy-swiper`          | 轮播组件                      |
-| `hy-list`            | 列表组件（下拉刷新/上拉加载） |
-| `hy-scroll-list`     | 横向滚动列表                  |
-| `hy-swipe-action`    | 滑动操作                      |
-| `hy-float-button`    | 悬浮按钮                      |
-| `hy-back-top`        | 返回顶部                      |
-| `hy-submit-bar`      | 提交栏                        |
-| `hy-folding-panel`   | 折叠面板                      |
-| `hy-count-down`      | 倒计时                        |
-| `hy-count-to`        | 数字滚动                      |
-| `hy-rolling-num`     | 滚动数字                      |
-| `hy-read-more`       | 展开阅读更多                  |
-| `hy-line-progress`   | 线性进度条                    |
-| `hy-qrcode`          | 二维码                        |
-| `hy-signature`       | 手写签名                      |
-| `hy-watermark`       | 水印                          |
-| `hy-coupon`          | 优惠券                        |
-| `hy-config-provider` | 全局配置 provider             |
-| `hy-transition`      | 过渡动画                      |
-| `hy-parse`           | 富文本解析                    |
-| `hy-keyboard`        | 自定义键盘                    |
-| `hy-status-bar`      | 状态栏                        |
-| `hy-warn`            | 警告提示                      |
-| `hy-popover`         | 气泡弹出框                    |
-| `hy-check-button`    | 选择按钮                      |
-| `hy-table`           | 表格组件                      |
+> 读取 `references/platform.md`
 
 ---
 
-## 三、Hook / 组合式函数
+# 十四、验证
 
-所有 Hook 从 `@hy-app/ui`（npm）导入：
+生成代码后：
 
-```ts
-import {
-    useToast,
-    useMessage,
-    useShare,
-    usePopover,
-    useQueue,
-    useShakeService,
-    useTranslate,
-    useTouch,
-} from '@hy-app/ui';
-```
+1. 调用 `validate_component_usage`
+2. 如果宿主提供 `GetDiagnostics`，执行诊断
+3. 修复发现的问题
+4. 再次验证
 
-### 3.1 useToast - 轻提示
+禁止：
 
-**模板中必须放置 `<hy-toast />`**
-
-```ts
-import { useToast } from '@hy-app/ui';
-const toast = useToast();
-
-toast.show('默认提示');
-toast.info('信息提示');
-toast.success('成功提示');
-toast.error('错误提示');
-toast.warning('警告提示');
-toast.primary('主题提示');
-toast.loading('加载中...');
-toast.close(); // 关闭所有提示
-```
-
-### 3.2 useMessage - 消息弹窗
-
-**模板中必须放置 `<hy-modal />`**
-
-```ts
-import { useMessage } from '@hy-app/ui';
-const message = useMessage();
-
-// 警告弹窗
-const result = await message.alert('操作成功'); // 返回 true
-
-// 确认弹窗
-const confirmed = await message.confirm('确定要删除吗？'); // true=确认, false=取消
-
-// 高级确认弹窗
-const result = await message.confirm({
-    title: '删除确认',
-    content: '确定要删除这条数据吗？此操作不可恢复。',
-    confirmText: '确定删除',
-    cancelText: '取消',
-    confirmColor: '#ff4d4f',
-    confirm: async () => {
-        /* 确认回调 */
-    },
-});
-```
-
-### 3.3 useShare - 分享
-
-```ts
-import { useShare } from '@hy-app/ui';
-const { onShareAppMessage, onShareTimeline } = useShare({
-    title: '华玥组件库',
-    path: '/pages/index/index',
-    friendImageUrl: '/static/share_friend.png',
-    timelineImageUrl: '/static/share_timeline.png',
-});
-
-defineExpose({ onShareAppMessage, onShareTimeline });
-```
-
-### 3.4 Http - 网络请求
-
-```ts
-import { Http } from '@hy-app/ui';
-const http = new Http();
-
-http.config = { baseURL: 'https://your-api.com' };
-
-// 请求拦截
-http.interceptor.request(conf => {
-    // 添加 token 等
-    return conf;
-});
-
-// 响应拦截
-http.interceptor.response(
-    response => {
-        /* 成功 */ return response.data;
-    },
-    error => {
-        /* 失败 */ return Promise.reject(error);
-    }
-);
-
-// 使用
-
-/**
- * 微信登录接口
- * @param jsCode 微信官方返回的用户登录凭证
- * 开发者需要在开发者服务器后台，使用 code 换取 openid 和 session_key 等信息
- * */
-export const wxLoginApi = (jsCode: string): Promise<WxLogin> => {
-    return http.post('/wechat/mini/user/login', {
-        jsCode,
-    });
-};
-
-/**
- * 微信登录接口
- * @param jsCode 微信官方返回的用户登录凭证
- * 开发者需要在开发者服务器后台，使用 code 换取 openid 和 session_key 等信息
- * */
-export const getUsersApi = (jsCode: string): Promise<WxLogin> => {
-    return http.get('/user/list');
-};
-```
+> 没有执行诊断却声称“0 错误”。
 
 ---
 
-## 四、SCSS 样式规范
+# 十五、错误处理
 
-### 4.1 style 标签必须加 lang="scss"
+发现错误：
 
-```vue
-<style lang="scss">
-/* 所有页面样式必须使用 scss */
-</style>
+```text
+定位
+ ↓
+读取相关代码
+ ↓
+最小范围修复
+ ↓
+重新验证
 ```
 
-### 4.2 可用的 SCSS 变量
+禁止通过以下方式掩盖错误：
 
-hy-app 定义了丰富的 SCSS 变量，**优先使用这些变量**：
-
-#### 主题色
-
-```scss
-$hy-primary          // 主色 #2979ff
-$hy-primary-dark     // 主色-暗
-$hy-primary-light    // 主色-亮
-$hy-primary-disabled // 主色-禁用
-$hy-warning          // 警告色 #ff9900
-$hy-success          // 成功色 #19be6b
-$hy-error            // 错误色 #fa3534
-$hy-info             // 信息色 #909399
+```text
+@ts-ignore
+大量 any
+eslint-disable
+关闭 TypeScript
 ```
 
-#### 文字颜色
-
-```scss
-$hy-text-color               // 基础文字色
-$hy-text-color--2            // 提示文字色
-$hy-text-color--3            // 浅色提示
-$hy-text-color--4            // 极浅色
-$hy-icon-color               // 图标色
-$hy-text-color--placeholder  // 占位符色
-$hy-text-color--disabled     // 禁用文字色
-```
-
-#### 字体大小
-
-```scss
-$hy-font-size-xs   // 20rpx
-$hy-font-size-sm   // 24rpx
-$hy-font-size-base // 28rpx
-$hy-font-size-md   // 32rpx
-$hy-font-size-lg   // 36rpx
-$hy-font-size-xl   // 40rpx
-$hy-font-size-xxl  // 48rpx
-```
-
-#### 间距
-
-```scss
-$hy-border-margin-padding-sm   // 10rpx
-$hy-border-margin-padding-base  // 20rpx
-$hy-border-margin-padding-lg     // 30rpx
-$hy-border-margin-padding-xl     // 48rpx
-```
-
-#### 圆角
-
-```scss
-$hy-radius-no        // 0
-$hy-radius-sm        // 8rpx
-$hy-radius-base      // 20rpx
-$hy-radius-lg        // 32rpx
-$hy-radius-circle    // 50%
-```
-
-#### 阴影
-
-```scss
-$hy-shadow-sm   // 轻微阴影
-$hy-shadow-base  // 基础阴影
-$hy-shadow-lg   // 强烈阴影
-```
-
-#### 背景色
-
-```scss
-$hy-background               // 页面背景 #f8f8f8
-$hy-background--2            // 弹窗背景 #fff
-$hy-background--container    // 容器背景 #fff
-$hy-background--track        // 轨道背景
-$hy-background--disabled    // 禁用背景
-$hy-background--mask         // 遮罩色
-```
-
-### 4.3 可用的 Mixin
-
-```scss
-// Flex 布局
-@include flex(row); // 横向布局
-@include flex(column); // 纵向布局
-
-// 文本截断
-@include lineEllipsis; // 单行超出隐藏
-@include multiEllipsis(3); // 多行超出隐藏（需设置 width/max-width）
-
-// BEM 命名
-@include b('button') {
-} // .hy-button
-@include e('icon') {
-} // .hy-button__icon
-@include m('primary') {
-} // .hy-button--primary
-@include is('active') {
-} // .hy-button.is-active
-@include pseudo('hover') {
-} // .hy-button:hover
-
-// 主题色处理函数
-$color-dark: themeColor($hy-primary, '', 'dark');
-$color-light: themeColor($hy-primary, '', 'light');
-```
-
-### 4.4 公共样式类
-
-```scss
-.hy-page         // 页面容器（含 padding 和全屏高度）
-.hy-title        // 标题样式（带左侧竖条）
-.hy-border       // 全边框
-.hy-border__top  // 上边框
-.hy-border__bottom // 下边框
-```
+除非确实必要，并说明原因。
 
 ---
 
-## 五、代码生成规范
+# 十六、最终汇报
 
-### 5.1 页面模板
+完成后简洁说明：
 
-生成页面时，遵循以下结构：
+```text
+完成。
 
-```vue
-<template>
-    <the-root-page>
-        <!-- 页面内容 -->
-        <hy-card>
-            <hy-flex direction="column" gap="20rpx">
-                <!-- 内容区 -->
-            </hy-flex>
-        </hy-card>
-    </the-root-page>
-</template>
+环境：
+✓ 已复用 @hy-app/ui
+✓ 已复用现有 request.ts
 
-<script setup lang="ts">
-// 按需导入
-</script>
+组件：
+✓ hy-card
+✓ hy-flex
+✓ hy-list
 
-<style lang="scss">
-/* 使用 hy-app SCSS 变量 */
-</style>
+验证：
+✓ API 已确认
+✓ 平台兼容性已确认
+✓ 诊断通过
 ```
 
-### 5.2 表单模板
-
-```vue
-<template>
-    <the-root-page>
-        <hy-form ref="formRef" :model="formData" :rules="rules">
-            <hy-card>
-                <hy-form-item label="用户名" prop="username">
-                    <hy-input
-                        v-model="formData.username"
-                        placeholder="请输入用户名"
-                    />
-                </hy-form-item>
-                <hy-form-item label="手机号" prop="phone">
-                    <hy-input
-                        v-model="formData.phone"
-                        placeholder="请输入手机号"
-                    />
-                </hy-form-item>
-            </hy-card>
-        </hy-form>
-    </the-root-page>
-</template>
-```
-
-### 5.3 列表模板
-
-```vue
-<template>
-    <the-root-page>
-        <hy-list @load="onLoad" :finished="finished">
-            <hy-card v-for="item in list" :key="item.id">
-                <hy-flex direction="column" gap="10rpx">
-                    <hy-text :size="32" :bold="true">{{ item.title }}</hy-text>
-                    <hy-text :size="24" color="--hy-text-color--2">{{
-                        item.desc
-                    }}</hy-text>
-                </hy-flex>
-            </hy-card>
-        </hy-list>
-    </the-root-page>
-</template>
-```
+只报告实际执行过的内容。
 
 ---
 
-## 六、工作流程
+# 十七、Reference 按需读取规则
 
-当用户请求开发任务时，按以下顺序执行：
+不要一次读取所有 references。
 
-1. **环境检查**：检查 @hy-app/ui 安装、样式引入、easycom 配置、公共根页面、HTTP 拦截器
-2. **缺失汇总与用户确认**：
-    - 将所有检查发现的问题汇总成一份清单，一次性展示给用户
-    - **必须使用 `AskUserQuestion` 工具**，让用户逐项或批量确认哪些需要修复
-    - 对于每一项缺失，都提供"确认"和"跳过"选项
-    - **禁止**：在未获得用户确认的情况下直接执行任何安装、创建、修改操作
-3. **执行修复**：仅对用户确认的项执行安装/创建/修改
-4. **MCP 查询**：查询所需组件的 API 文档和示例代码
-5. **代码生成**：按照规范生成代码
-6. **样式验证**：确保使用 hy-app SCSS 变量和 mixin
-7. **错误检查**：使用 `GetDiagnostics` 工具对生成的文件进行语法和类型检查
-    - 如果有报错，**必须自动修复**直到无错误为止
-    - 修复完成后再次调用 `GetDiagnostics` 确认，确保 0 错误
-    - 如果报错无法自行修复，向用户说明问题并给出建议
-8. **完成汇报**：向用户输出操作摘要，包括：
-    - 环境修复了哪些项
-    - 代码使用了哪些组件
-    - 诊断结果（0 错误）
+根据任务按需读取：
 
-### 需要用户确认的操作清单
+| 任务            | Reference       |
+| ------------- | --------------- |
+| UI 组件         | `components.md` |
+| Hook          | `hooks.md`      |
+| HTTP / API    | `http.md`       |
+| SCSS          | `scss.md`       |
+| 页面模板          | `templates.md`  |
+| 微信 / H5 / App | `platform.md`   |
 
-以下操作**必须**经过用户确认后才能执行：
+核心原则：
 
-| 序号 | 检查项              | 确认动作                                                 | 跳过影响                     |
-| ---- | ------------------- | -------------------------------------------------------- | ---------------------------- |
-| 1    | `@hy-app/ui` 未安装 | 执行 `pnpm add @hy-app/ui`                               | 组件无法使用                 |
-| 2    | SCSS 样式未引入     | 在 `uni.scss` 中添加 `@use '@hy-app/ui/index.scss' as *` | SCSS 变量不可用              |
-| 3    | easycom 未配置      | 在 `pages.config.ts` 中添加 easycom 规则                 | 组件无法自动注册             |
-| 4    | 无公共根页面        | 创建 `TheCommonPages.vue`（或 `TheRootPage.vue`）        | 每个页面需单独写 toast/modal |
-| 5    | 无 HTTP 拦截器      | 创建 `src/api/request.ts`                                | 网络请求需手动处理           |
-
----
-
-## 七、注意事项
-
-- **所有涉及安装依赖、创建文件、修改配置的操作，必须先通过 `AskUserQuestion` 工具获得用户确认，禁止擅自执行**
-- 所有 `<style>` 标签必须添加 `lang="scss"` 属性
-- `hy-toast` 必须放在页面模板中才能配合 `useToast` 使用，推荐放在公共根页面
-- `hy-modal` 必须放在页面模板中才能配合 `useMessage` 使用，推荐放在公共根页面
-- 组件属性和事件名请通过 MCP 查询确认，不要猜测
-- 优先使用 `hy-flex`、`hy-card` 等布局组件，减少手写 CSS
-- SCSS 变量导入通过 `@use '@hy-app/ui/index.scss' as *` 全局引入，页面中可直接使用
-- 如果需要工具函数（如 `throttle`、`deepClone` 等），先通过 MCP `get_tool_doc` 查询文档
+> **按需加载，避免无关 Token 消耗。**
