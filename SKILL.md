@@ -156,6 +156,12 @@ pnpm add @hy-app/ui
 
 > 必须优先查询组件文档。
 
+查询降级顺序（四级，上一级未找到才进入下一级，详见 6.4）：
+
+```text
+hy-app MCP → 本地技能书 llms-full.txt → 官网 https://www.hy-design-uni.top/ → 源码 node_modules/@hy-app/ui
+```
+
 MCP 查询顺序：
 
 ```text
@@ -163,7 +169,7 @@ search_components
         ↓
 get_component_api(section=all, detail=false)
         ↓
-源码 defineExpose 查询组件 Methods
+get_component_api(section="exposes") 查询组件 Methods
         ↓
 check_platform_support
         ↓
@@ -267,6 +273,79 @@ get_component_api 返回「未找到组件」
 
 ---
 
+## 6.4 四级降级查询
+
+组件 Props / Events / Methods、Hook、工具函数统一按以下顺序查询，上一级未找到才进入下一级：
+
+```text
+hy-app MCP
+        ↓ 未找到或不可用
+本地技能书 references/llms-full.txt
+        ↓ 没有
+官网 https://www.hy-design-uni.top/
+        ↓ 没有
+源码 node_modules/@hy-app/ui
+```
+
+### 第 1 级：hy-app MCP
+
+先调用 hy-app MCP 服务查询组件属性：
+
+| 查询目标 | MCP 工具 |
+| ------- | ------- |
+| 组件检索 | `search_components` |
+| Props / Events / Slots | `get_component_api(section=all, detail=false)` |
+| Methods | `get_component_api(section="exposes")` |
+| Hook | `get_hook_doc` |
+| 平台兼容性 | `check_platform_support` |
+| 示例 / 用法校验 | `get_component_examples`、`validate_component_usage` |
+
+完整流程按本节开头的 MCP 查询顺序执行，组件名遵循 6.1 / 6.2 规则。
+
+MCP 未找到组件或服务不可用：
+
+> 直接进入第 2 级本地技能书，禁止在本级跳去读源码。
+
+### 第 2 级：本地技能书 llms-full.txt
+
+```text
+references/llms-full.txt
+```
+
+* 官网全站文档离线聚合，约 1.5MB / 3.8 万行，直接读取本地文件，无需联网
+* 禁止整体读取：先按 `url:` 标记定位小节，只读取目标片段
+* 带 `/en/` 前缀为英文页，不带前缀为中文页，优先读中文页
+
+| 查询目标 | 定位标记 |
+| ------- | ------- |
+| 组件 | `url: /components<Name>.md`，如 `url: /componentscountDown.md` |
+| 工具函数 | `url: /api<Name>.md`，如 `url: /apiunitSwitch.md` |
+| Hook | Hooks 章节，按 `## useToast` 等 Hook 名定位 |
+
+内容滞后时从官网重新下载更新：`https://www.hy-design-uni.top/llms-full.txt`
+
+### 第 3 级：官网
+
+```text
+https://www.hy-design-uni.top/components/<Name>.html
+```
+
+* 文档名使用小驼峰且不带 `hy-` 前缀：`hy-count-down` → `countDown`、`hy-form-item` → `formItem`
+* 工具函数页为 `/api/<Name>.html`
+* 使用 WebFetch 抓取页面并提取 API 表格
+* 页面 404 说明无独立文档页，直接进入第 4 级
+
+### 第 4 级：源码
+
+```text
+node_modules/@hy-app/ui
+```
+
+* Methods：查组件源码 `defineExpose` 与 `I*Expose` 类型
+* Props / 类型定义：查 `.d.ts`
+
+---
+
 # 七、禁止猜测 API
 
 禁止根据记忆猜测：
@@ -284,9 +363,11 @@ get_component_api 返回「未找到组件」
 优先从：
 
 1. MCP
-2. node_modules 源码
-3. `.d.ts`
-4. 项目已有使用方式
+2. 本地技能书 `references/llms-full.txt`
+3. 官网 https://www.hy-design-uni.top/
+4. node_modules 源码
+5. `.d.ts`
+6. 项目已有使用方式
 
 确认。
 
@@ -332,7 +413,19 @@ uni-app 官方组件
 * Queue
 * Translate
 
-优先查询：
+查询顺序遵循 6.4 四级降级：
+
+```text
+hy-app MCP（get_hook_doc 等 Hook 文档）
+        ↓ 未找到
+llms-full.txt Hooks 章节（references/llms-full.txt，按 ## useToast 等 Hook 名定位）
+        ↓ 没有
+官网 https://www.hy-design-uni.top/
+        ↓ 没有
+源码 node_modules/@hy-app/ui
+```
+
+本地速查，优先级低于 MCP 与线上文档：
 
 ```text
 references/hooks.md
