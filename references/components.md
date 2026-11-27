@@ -384,8 +384,10 @@ MCP 不可用或返回未找到时：
 ```text
 1. 检查 componentName 是否为 kebab-case
 2. 调用 search_components 搜索关键词
-3. 仍失败才读取 node_modules 源码、.d.ts 或项目已有用法
-4. 无法确认的 API 不写入代码
+3. 中文关键词返回 0 条时（服务端已内置口语别名兜底，此处处理别名未覆盖的词）：缩短关键词 → 改英文子串（如 waterfall / picker）→ 按「八、组件分类快照」锁定组件名重试
+4. hy-safe-bottom、hy-status-bar 无中文名，只能用英文名查询
+5. 仍失败才读取 node_modules 源码、.d.ts 或项目已有用法
+6. 无法确认的 API 不写入代码
 ```
 
 可以回退读取源码确认：

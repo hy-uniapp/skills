@@ -159,7 +159,7 @@ pnpm add @hy-app/ui
 查询降级顺序（四级，上一级未找到才进入下一级，详见 6.4）：
 
 ```text
-hy-app MCP → 本地技能书 llms-full.txt → 官网 https://www.hy-design-uni.top/ → 源码 node_modules/@hy-app/ui
+hy-app MCP → 远程技能书 llms-full.txt → 官网 https://www.hy-design-uni.top/ → 源码 node_modules/@hy-app/ui
 ```
 
 MCP 查询顺序：
@@ -245,7 +245,7 @@ get_component_api(componentName: "hy-form")   ✓
 
 ## 6.3 search_components 用法
 
-* 支持中文关键词：`query: "按钮"`、`query: "倒计时"`
+* 支持中文关键词：`query: "按钮"`、`query: "倒计时"`（匹配组件中文名 nameZh 与描述）
 * 支持英文子串模糊匹配：`query: "count"` 可搜到 `hy-count-down`
 * 可选 `category` 按分类过滤：
 
@@ -257,6 +257,27 @@ get_component_api(componentName: "hy-form")   ✓
 * 最多返回 10 条结果
 * 搜索关键词同样遵循 6.2 归一化规则
 
+### 中文搜索防失败规则
+
+搜索是子串匹配。中文对话时禁止把用户原话整句直接作为 query：
+
+| 用户说法 | ✗ 禁止传参 | ✓ 正确传参 |
+| --- | --- | --- |
+| 帮我找一个瀑布流组件 | `query: "帮我找一个瀑布流组件"` | `query: "瀑布流"` |
+| 有没有能上传文件的组件 | `query: "有没有能上传文件的组件"` | `query: "上传"` |
+| 我想要倒计时功能 | `query: "我想要倒计时功能"` | `query: "倒计时"` |
+
+MCP 服务端已内置中文口语别名兜底（如 弹窗、跑马灯、蒙层、吐司、省市区、安全区、状态栏等，query 中包含即可命中，整句也支持）；别名未覆盖时返回 `total: 0`，按顺序兜底，禁止直接断言「组件库没有该组件」：
+
+```text
+1. 缩短关键词：地址选择器 → 选择
+2. 换同义说法：跑马灯 → 通知、底部导航 → 底部
+3. 改用英文子串：瀑布流 → waterfall、选择器 → picker、上传 → upload
+4. 读取 references/components.md 第八节分类快照，按分类锁定组件名后直接调用 get_component_api
+```
+
+注意：`hy-safe-bottom`、`hy-status-bar` 没有中文名，中文关键词搜不到，必须用英文名查询。
+
 查询失败时的兜底：
 
 ```text
@@ -264,7 +285,9 @@ get_component_api 返回「未找到组件」
         ↓
 按 6.2 归一化名称后重试
         ↓
-仍失败则改用 search_components，用更短关键词或中文模糊搜索
+仍失败则改用 search_components，用更短中文关键词或英文名模糊搜索
+        ↓
+中文搜索为 0 条时按「中文搜索防失败规则」处理
         ↓
 从结果 name 字段取准确组件名
         ↓
